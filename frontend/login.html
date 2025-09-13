@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Inmo | Login</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body{font-family:system-ui;margin:0;background:#f6f7fb}
+    .card{max-width:380px;margin:12vh auto;padding:24px;background:#fff;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.06)}
+    h1{margin:0 0 16px;font-size:22px}
+    input,button{width:100%;padding:12px 14px;margin:8px 0;border:1px solid #ddd;border-radius:10px;font-size:15px}
+    button{background:#1f6feb;color:#fff;border:none;cursor:pointer}
+  </style>
+</head>
+<body>
+  <script src="nav.js"></script>
+  <script>renderNav('login');</script>
+
+  <div class="card">
+    <h1>Ingresar</h1>
+    <form id="f">
+      <input name="email" type="email" placeholder="Email" required>
+      <input name="password" type="password" placeholder="Contraseña" required>
+      <button>Entrar</button>
+    </form>
+  </div>
+
+  <script>
+    const API = 'http://localhost:4000/api';
+    document.getElementById('f').addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const r = await fetch(`${API}/auth/login`, {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ email: fd.get('email'), password: fd.get('password') })
+      });
+      const data = await r.json();
+      if (data.token){
+        localStorage.setItem('token', data.token);
+        // Por flujo: ir a Home primero (o lo que se haya pedido)
+        const back = sessionStorage.getItem('redirectAfterLogin') || 'home.html';
+        sessionStorage.removeItem('redirectAfterLogin');
+        location.href = back;
+      } else {
+        alert(data.error || 'Credenciales inválidas');
+      }
+    });
+  </script>
+</body>
+</html>
+
