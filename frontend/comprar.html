@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Inmo | Comprar</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+    <div class="flex" style="margin-bottom:10px">
+      <h1 class="title-xl" style="margin:0">Propiedades en venta</h1>
+      <span id="count" class="muted right"></span>
+    </div>
+
+    <div class="toolbar">
+      <input id="qUbic" type="text" placeholder="Buscar por ubicación…">
+      <input id="qTitulo" type="text" placeholder="Buscar por título…">
+      <button class="btn link" id="btnClear">Limpiar filtros</button>
+    </div>
+
+    <div id="lista" class="grid cards"></div>
+    <p id="vacio" class="muted hidden">No hay propiedades aún.</p>
+  </div>
+
+  <script>
+    const API = 'http://localhost:4000/api';
+    let props = [];
+
+    const $lista = document.getElementById('lista');
+    const $vacio = document.getElementById('vacio');
+    const $qUbic = document.getElementById('qUbic');
+    const $qTitulo = document.getElementById('qTitulo');
+    const $btnClear = document.getElementById('btnClear');
+    const $count = document.getElementById('count');
+
+    const norm = s => (s||'')
+      .toString()
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g,'');
+
+    async function cargar() {
+      const r = await fetch(`${API}/propiedades`);
+      props = await r.json();
+      aplicarFiltros();
+    }
+
+    function aplicarFiltros(){
+      const tUbic = norm($qUbic.value);
+      const tTit  = norm($qTitulo.value);
+
+      const filtradas = props.filter(p => {
+        const ubic = p.ubicacion || '';
+        const tit  = p.titulo || '';
+        const okUbic = !tUbic || norm(ubic).includes(tUbic);
+        const okTit  = !tTit  || norm(tit).includes(tTit);
+        return okUbic && okTit;
+      });
+
+      render(filtradas);
+    }
+
+    function render(arr){
+      $count.textContent = `${arr.length} resultado${arr.length===1?'':'s'}`;
+      if(!Array.isArray(arr) || arr.length===0){
+        $lista.innerHTML=''; 
+        $vacio.classList.remove('hidden'); 
+        return;
+      }
+      $vacio.classList.add('hidden');
+
+      $lista.innerHTML = arr.map(p => `
+        <a href="detalle.html?id=${p.id}" class="card" style="text-decoration:none;color:inherit">
+          ${p.imagen_url 
+            ? `<img class="img-cover" src="http://localhost:4000${p.imagen_url}" alt="${p.titulo}">` 
+            : `<img class="img-cover" src="" alt="" style="display:none">`}
+          <div class="p">
+            <h3 style="margin:0 0 6px;font-size:16px">${p.titulo}</h3>
+            <div class="muted">${p.ubicacion || 'Sin ubicación'}</div>
+            <div style="margin-top:6px">
+              <span class="badge">${p.metros2 || 'N/D'} m²</span>
+              <span class="badge" style="margin-left:6px">$${Number(p.precio).toLocaleString()}</span>
+            </div>
+            ${p.maps_url ? `<div style="margin-top:8px"><span class="btn link">Ver detalles →</span></div>`:''}
+            <div style="margin-top:10px">
+              <strong>Encargado:</strong> ${p.encargado_nombre || 'N/D'}<br>
+              ${p.encargado_telefono ? ` ${p.encargado_telefono}<br>`:''}
+              ${p.encargado_email ? ` ${p.encargado_email}<br>`:''}
+              ${p.encargado_imagen_url
+                ? `<img src="http://localhost:4000${p.encargado_imagen_url}" alt="Encargado" style="width:70px;height:70px;object-fit:cover;border-radius:8px;margin-top:6px;border:1px solid var(--border);background:#000">`
+                : ''}
+            </div>
+          </div>
+        </a>
+      `).join('');
+    }
+
+    $qUbic.addEventListener('input', debounce(aplicarFiltros, 150));
+    $qTitulo.addEventListener('input', debounce(aplicarFiltros, 150));
+    $btnClear.addEventListener('click', ()=>{
+      $qUbic.value = ''; 
+      $qTitulo.value = '';
+      aplicarFiltros();
+    });
+
+    function debounce(fn, ms){
+      let t; 
+      return (...args)=>{ clearTimeout(t); t=setTimeout(()=>fn(...args), ms); };
+    }
+
+    cargar();
+  </script>
+</body>
+</html>

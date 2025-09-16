@@ -2,51 +2,126 @@
 <html lang="es">
 <head>
   <meta charset="utf-8" />
-  <title>Inmo | Login</title>
+  <title>Inmo | Acceso</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <style>
-    body{font-family:system-ui;margin:0;background:#f6f7fb}
-    .card{max-width:380px;margin:12vh auto;padding:24px;background:#fff;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.06)}
-    h1{margin:0 0 16px;font-size:22px}
-    input,button{width:100%;padding:12px 14px;margin:8px 0;border:1px solid #ddd;border-radius:10px;font-size:15px}
-    button{background:#1f6feb;color:#fff;border:none;cursor:pointer}
-  </style>
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <script src="nav.js"></script>
-  <script>renderNav('login');</script>
+  <div class="container" style="max-width:420px; margin:10vh auto;">
+    <div class="card pad">
+      <div class="tabs" style="display:flex; margin-bottom:12px;">
+        <button id="tabLogin" class="btn primary" style="flex:1">Iniciar sesión</button>
+        <button id="tabReg" class="btn" style="flex:1">Crear cuenta</button>
+      </div>
 
-  <div class="card">
-    <h1>Ingresar</h1>
-    <form id="f">
-      <input name="email" type="email" placeholder="Email" required>
-      <input name="password" type="password" placeholder="Contraseña" required>
-      <button>Entrar</button>
-    </form>
+      <div id="viewLogin">
+        <h2 style="margin:0 0 10px">Ingresar</h2>
+        <form id="fLogin" class="grid" style="gap:10px">
+          <input name="email" type="email" placeholder="Email" required>
+          <input name="password" type="password" placeholder="Contraseña" required>
+          <button class="btn primary">Entrar</button>
+          <div class="muted">¿No tienes cuenta? Haz clic en <b>Crear cuenta</b>.</div>
+          <div id="errLogin" class="error" style="display:none;color:#ef4444;font-size:13px"></div>
+        </form>
+      </div>
+
+      <div id="viewReg" style="display:none">
+        <h2 style="margin:16px 0 10px">Crear cuenta</h2>
+        <form id="fReg" class="grid" style="gap:10px">
+          <input name="email" type="email" placeholder="Email" required>
+          <input name="password" id="pass1" type="password" placeholder="Contraseña (min 6)" minlength="6" required>
+          <input name="password2" id="pass2" type="password" placeholder="Repetir contraseña" minlength="6" required>
+          <button class="btn primary">Registrarme</button>
+          <div class="muted">¿Ya tienes cuenta? Haz clic en <b>Iniciar sesión</b>.</div>
+          <div id="errReg" class="error" style="display:none;color:#ef4444;font-size:13px"></div>
+        </form>
+      </div>
+    </div>
   </div>
 
   <script>
     const API = 'http://localhost:4000/api';
-    document.getElementById('f').addEventListener('submit', async (e)=>{
+
+    const tabLogin = document.getElementById('tabLogin');
+    const tabReg   = document.getElementById('tabReg');
+    const viewLogin= document.getElementById('viewLogin');
+    const viewReg  = document.getElementById('viewReg');
+
+    tabLogin.addEventListener('click', ()=>{
+      tabLogin.classList.add('primary'); tabReg.classList.remove('primary');
+      viewLogin.style.display='block'; viewReg.style.display='none';
+    });
+    tabReg.addEventListener('click', ()=>{
+      tabReg.classList.add('primary'); tabLogin.classList.remove('primary');
+      viewReg.style.display='block'; viewLogin.style.display='none';
+    });
+
+    document.getElementById('fLogin').addEventListener('submit', async (e)=>{
       e.preventDefault();
+      hideErr('errLogin');
       const fd = new FormData(e.target);
-      const r = await fetch(`${API}/auth/login`, {
-        method:'POST',
-        headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({ email: fd.get('email'), password: fd.get('password') })
-      });
-      const data = await r.json();
-      if (data.token){
-        localStorage.setItem('token', data.token);
-        // Por flujo: ir a Home primero (o lo que se haya pedido)
-        const back = sessionStorage.getItem('redirectAfterLogin') || 'home.html';
-        sessionStorage.removeItem('redirectAfterLogin');
-        location.href = back;
-      } else {
-        alert(data.error || 'Credenciales inválidas');
+      const body = { email: fd.get('email'), password: fd.get('password') };
+      try {
+        const r = await fetch(`${API}/auth/login`, {
+          method: 'POST',
+          headers: {'Content-Type':'application/json'},
+          body: JSON.stringify(body)
+        });
+        const data = await r.json();
+        if (data.token){
+          localStorage.setItem('token', data.token);
+          const back = sessionStorage.getItem('redirectAfterLogin') || 'home.html';
+          sessionStorage.removeItem('redirectAfterLogin');
+          location.href = back;
+        } else {
+          showErr('errLogin', data.error || 'Credenciales inválidas');
+        }
+      } catch (err) {
+        showErr('errLogin', 'No se pudo iniciar sesión.');
       }
     });
+
+    document.getElementById('fReg').addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      hideErr('errReg');
+      const fd = new FormData(e.target);
+      const email = (fd.get('email')||'').trim();
+      const p1 = fd.get('password')||'';
+      const p2 = fd.get('password2')||'';
+      if (p1.length < 6) return showErr('errReg','La contraseña debe tener al menos 6 caracteres.');
+      if (p1 !== p2)    return showErr('errReg','Las contraseñas no coinciden.');
+
+      try {
+        const r = await fetch(`${API}/auth/register`, {
+          method: 'POST',
+          headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({ email, password: p1 })
+        });
+        const data = await r.json();
+
+        if (data.ok){
+          const rl = await fetch(`${API}/auth/login`, {
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({ email, password: p1 })
+          });
+          const dl = await rl.json();
+          if (dl.token){
+            localStorage.setItem('token', dl.token);
+            location.href = 'home.html';
+          } else {
+            tabLogin.click();
+          }
+        } else {
+          showErr('errReg', data.error || 'No se pudo registrar (¿email ya usado?).');
+        }
+      } catch (err) {
+        showErr('errReg', 'Error de red al registrar.');
+      }
+    });
+
+    function showErr(id,msg){ const el=document.getElementById(id); el.textContent=msg; el.style.display='block'; }
+    function hideErr(id){ const el=document.getElementById(id); el.style.display='none'; el.textContent=''; }
   </script>
 </body>
 </html>
-

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Inmo | Inicio</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    
+    .hero { position: relative; }
+    .hero > img { display: block; }           
+    .hero .overlay { position: absolute; inset: 0; z-index: 1; }
+    .hero .panel   { position: absolute; left: 28px; bottom: 28px; z-index: 2; }
+
+    
+    .hero-brand {
+      position: absolute;
+      top: 12px;
+      right: 16px;
+      z-index: 9999;           
+      pointer-events: none;     
+    }
+    .hero-brand img {
+      display: block;
+      width: 96px;              
+      height: auto;
+      filter: drop-shadow(0 6px 18px rgba(0,0,0,.45));
+    }
+    @media (max-width: 600px){
+      .hero-brand img { width: 72px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <section class="hero">
+      <img src="img/sala.jpg" alt="Interior elegante">
+      <div class="overlay"></div>
+
+      
+      <div class="hero-brand">
+        <img src="img/logo.png" alt="Logo Inmobiliaria">
+      </div>
+
+      <div class="panel">
+        <h1 class="title-xl" style="letter-spacing:.02em">BIENVENIDO</h1>
+        <h3 style="margin:6px 0 4px; font-weight:600">INMOBILIARIA</h3>
+        <p class="muted" style="max-width:52ch">
+          Tu hogar a un clic de distancia. Explora el inventario, busca por ubicación y contacta al encargado.
+        </p>
+        <div class="flex">
+          <a class="btn primary" href="comprar.html">Explorar propiedades</a>
+          <a class="btn" href="login.html">Iniciar sesión</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid cards" style="margin-top:18px">
+      <div class="card pad">
+        <h3>Publicación rápida</h3>
+        <p class="muted">Cargá título, m², precio, fotos y datos del encargado.</p>
+      </div>
+      <div class="card pad">
+        <h3>Ubicación precisa</h3>
+        <p class="muted">Adjuntá enlace a Google Maps o lat/lng.</p>
+      </div>
+      <div class="card pad">
+        <h3>Gestión segura</h3>
+        <p class="muted">Login con JWT y subida de imágenes en <code>/uploads</code>.</p>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

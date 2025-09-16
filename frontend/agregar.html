@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Inmo | Agregar propiedad</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container" style="max-width:960px">
+    <h1 class="title-xl">Publicar nueva propiedad</h1>
+    <p class="muted">* Requiere estar logueado.</p>
+
+    <form id="crear" class="card pad" enctype="multipart/form-data" style="display:grid;gap:12px;margin-bottom:22px">
+      <div class="row">
+        <input name="titulo" placeholder="Título" required>
+        <input name="ubicacion" placeholder="Ubicación" required>
+      </div>
+
+      <div class="row">
+        <input name="metros2" type="number" placeholder="m²" required>
+        <input name="precio" type="number" step="0.01" placeholder="Precio USD" required>
+      </div>
+
+      <div class="row">
+        <input name="lat" type="text" placeholder="Lat (opcional)">
+        <input name="lng" type="text" placeholder="Lng (opcional)">
+      </div>
+
+      <input name="maps_url" type="url" placeholder="Link de Google Maps (opcional)">
+      <span class="muted" style="font-size:12px">Ejemplo: https://maps.google.com/?q=-17.781,-63.182</span>
+
+      <h3 style="margin-top:6px">Datos del encargado</h3>
+      <div class="row">
+        <input name="encargado_nombre"  placeholder="Nombre del encargado (opcional)">
+        <input name="encargado_telefono" placeholder="Teléfono (opcional)">
+      </div>
+      <input name="encargado_email" type="email" placeholder="Correo del encargado (opcional)">
+
+      <h3>Imágenes</h3>
+      <div class="row">
+        <input name="imagen" type="file" accept="image/*" title="Imagen de la propiedad">
+        <input name="encargado_imagen" type="file" accept="image/*" title="Foto del encargado">
+      </div>
+      <span class="muted" style="font-size:12px">Primera imagen = propiedad · Segunda imagen = encargado (opcional)</span>
+
+      <div>
+        <button class="btn primary">Guardar propiedad</button>
+      </div>
+    </form>
+
+    <h3>Propiedades publicadas</h3>
+    <div id="lista" class="grid cards"></div>
+    <p id="vacio" class="muted hidden">No hay propiedades aún.</p>
+  </div>
+
+  <script>
+    const API = 'http://localhost:4000/api';
+
+    (function ensureLogin(){
+      const token = localStorage.getItem('token');
+      if(!token){
+        sessionStorage.setItem('redirectAfterLogin','agregar.html');
+        alert('Inicia sesión para agregar/eliminar propiedades.');
+        location.href = 'login.html';
+      }
+    })();
+
+    const $lista = document.getElementById('lista');
+    const $vacio = document.getElementById('vacio');
+
+    async function cargar(){
+      const r = await fetch(`${API}/propiedades`);
+      const props = await r.json();
+      render(props);
+    }
+
+    function render(arr){
+      if(!Array.isArray(arr) || arr.length===0){
+        $lista.innerHTML=''; 
+        $vacio.classList.remove('hidden');
+        return;
+      }
+      $vacio.classList.add('hidden');
+      $lista.innerHTML = arr.map(p=>`
+        <article class="card">
+          ${p.imagen_url ? `<img class="img-cover" src="http://localhost:4000${p.imagen_url}" alt="">` : `<img class="img-cover" src="" alt="" style="display:none">`}
+          <div class="p">
+            <div style="display:flex;align-items:center;gap:10px;justify-content:space-between">
+              <h4 style="margin:0">${p.titulo}</h4>
+              <button class="btn danger" onclick="eliminar(${p.id})">Eliminar</button>
+            </div>
+            <div class="muted" style="margin-top:4px">${p.ubicacion || 'Sin ubicación'}</div>
+            <div style="margin-top:6px">
+              <span class="badge">${p.metros2 || 'N/D'} m²</span>
+              <span class="badge" style="margin-left:6px">$${Number(p.precio).toLocaleString()}</span>
+            </div>
+            ${p.maps_url ? `<div style="margin-top:8px"><a class="btn link" href="${p.maps_url}" target="_blank">Ver en Google Maps</a></div>` : ''}
+
+            <div style="margin-top:10px">
+              <strong>Encargado:</strong> ${p.encargado_nombre || 'N/D'}<br>
+              ${p.encargado_telefono ? ` ${p.encargado_telefono}<br>`:''}
+              ${p.encargado_email ? ` ${p.encargado_email}<br>`:''}
+              ${p.encargado_imagen_url ? `<img src="http://localhost:4000${p.encargado_imagen_url}" alt="Encargado" style="width:80px;height:80px;object-fit:cover;border-radius:10px;margin-top:6px;border:1px solid var(--border);background:#000">`:''}
+            </div>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    async function eliminar(id){
+      if(!confirm('¿Seguro que quieres eliminar esta propiedad?')) return;
+      const token = localStorage.getItem('token');
+      try {
+        const r = await fetch(`${API}/propiedades/${id}`, {
+          method:'DELETE',
+          headers:{ Authorization: `Bearer ${token}` }
+        });
+        const data = await r.json();
+        if(data.ok){
+          alert('Propiedad eliminada ');
+          cargar();
+        } else {
+          alert(data.error || 'Error al eliminar');
+        }
+      } catch (e) {
+        alert('Error de red al eliminar');
+      }
+    }
+
+    document.getElementById('crear').addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      const token = localStorage.getItem('token');
+      const fd = new FormData(e.target);
+      try{
+        const r = await fetch(`${API}/propiedades`, {
+          method:'POST',
+          headers:{ Authorization: `Bearer ${token}` },
+          body: fd
+        });
+        const data = await r.json();
+        if(data.ok){
+          alert('Propiedad guardada ');
+          e.target.reset();
+          cargar();
+        }else{
+          alert(data.error || 'Error al guardar');
+        }
+      }catch(err){
+        alert('Error de red al guardar');
+      }
+    });
+
+    cargar();
+  </script>
+</body>
+</html>

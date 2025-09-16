@@ -4,63 +4,32 @@
   <meta charset="utf-8" />
   <title>Inmo | Home</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <style>
-    :root{--bg:#f6f7fb;--card:#fff;--b:#e7e9ef;--txt:#111;--muted:#666;--pri:#1f6feb}
-    body{margin:0;font-family:system-ui;background:var(--bg);color:var(--txt)}
-    .wrap{max-width:1050px;margin:26px auto;padding:0 16px}
-    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:18px}
-    .card{background:#fff;border:1px solid var(--b);border-radius:14px;overflow:hidden}
-    .card img{width:100%;height:180px;object-fit:cover}
-    .p{padding:14px}
-    .btn{display:inline-block;padding:10px 14px;border-radius:10px;border:1px solid var(--b);background:var(--pri);color:#fff;text-decoration:none}
-    .muted{color:var(--muted)}
-  </style>
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <script src="nav.js"></script>
-  <script>renderNav('home');</script>
-
-  <div class="wrap">
-    <h1>¿Qué querés hacer hoy?</h1>
+  <div class="container">
+    <h1 class="title-xl">¿Qué querés hacer hoy?</h1>
     <p class="muted">Elegí una opción para continuar.</p>
 
-    <section class="grid">
+    <section class="grid cards" style="margin-top:18px">
       <article class="card">
-        <img src="https://images.unsplash.com/photo-1460317442991-0ec209397118?q=80&w=1200&auto=format&fit=crop" alt="">
+        <img class="img-cover" src="https://images.unsplash.com/photo-1460317442991-0ec209397118?q=80&w=1200&auto=format&fit=crop" alt="">
         <div class="p">
-          <h3 style="margin:0 0 8px">Comprar / Ver propiedades</h3>
-          <p class="muted" style="margin:0 0 12px">Explorá el catálogo completo.</p>
-          <a class="btn" href="propiedades.html">Ir a propiedades</a>
+          <h3>Comprar / Ver propiedades</h3>
+          <p class="muted">Explorá el catálogo completo.</p>
+          <a class="btn primary" href="comprar.html">Ir a propiedades</a>
         </div>
       </article>
 
       <article class="card">
-        <img src="https://images.unsplash.com/photo-1560518883-ce09059eeffa?q=80&w=1200&auto=format&fit=crop" alt="">
+        <img class="img-cover" src="https://images.unsplash.com/photo-1560518883-ce09059eeffa?q=80&w=1200&auto=format&fit=crop" alt="">
         <div class="p">
-          <h3 style="margin:0 0 8px">Agregar propiedad</h3>
-          <p class="muted" style="margin:0 0 12px">Publicá una nueva propiedad.</p>
-          <a id="agregarBtn" class="btn" href="#">Agregar ahora</a>
-          <div id="hint" class="muted" style="font-size:13px;margin-top:8px">* Requiere iniciar sesión.</div>
+          <h3>Agregar propiedad</h3>
+          <p class="muted">Publicá una nueva propiedad.</p>
+          <a class="btn primary" href="agregar.html">Agregar ahora</a>
         </div>
       </article>
     </section>
   </div>
-
-  <script>
-    const token = localStorage.getItem('token');
-    const agregarBtn = document.getElementById('agregarBtn');
-    const hint = document.getElementById('hint');
-    if (token) {
-      agregarBtn.href = 'propiedades.html';
-      agregarBtn.addEventListener('click', ()=> sessionStorage.setItem('focusForm','1'));
-      hint.textContent = 'Estás logueado. Te llevamos al formulario.';
-    } else {
-      agregarBtn.addEventListener('click', (e)=>{
-        e.preventDefault();
-        sessionStorage.setItem('redirectAfterLogin','home.html');
-        location.href = 'login.html';
-      });
-    }
-  </script>
 </body>
 </html>

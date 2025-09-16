@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Inmo | Detalle de propiedad</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container" style="max-width:1000px">
+    <a href="comprar.html" class="btn link">← Volver a Comprar</a>
+
+    <div id="detalle"></div>
+  </div>
+
+  <script>
+    const API = 'http://localhost:4000/api';
+    const params = new URLSearchParams(location.search);
+    const id = params.get('id');
+
+    async function cargar(){
+      try{
+        const r = await fetch(`${API}/propiedades/${id}`);
+        if(!r.ok){
+          document.getElementById('detalle').innerHTML = '<p class="muted">No se encontró la propiedad.</p>';
+          return;
+        }
+        const p = await r.json();
+        render(p);
+      }catch(e){
+        document.getElementById('detalle').innerHTML = '<p class="muted">Error al cargar el detalle.</p>';
+      }
+    }
+
+    function render(p){
+      document.getElementById('detalle').innerHTML = `
+        <div class="card pad" style="margin-top:12px">
+          ${p.imagen_url ? `<img src="http://localhost:4000${p.imagen_url}" alt="${p.titulo}" style="width:100%;max-height:420px;object-fit:cover;border-radius:12px">` : ''}
+          <h1 class="title-xl" style="margin-top:12px">${p.titulo || ''}</h1>
+          <div class="muted">${p.ubicacion || 'Sin ubicación'}</div>
+          <div class="price" style="margin:10px 0">$${Number(p.precio||0).toLocaleString()}</div>
+          <span class="badge">${p.metros2 || 'N/D'} m²</span>
+          ${p.maps_url ? `<div style="margin-top:10px"><a class="btn link" href="${p.maps_url}" target="_blank">Ver en Google Maps</a></div>` : ''}
+        </div>
+
+        <div class="card pad" style="margin-top:16px">
+          <h2 style="margin:0 0 10px">Encargado</h2>
+          <div class="flex" style="align-items:center">
+            ${p.encargado_imagen_url ? `<img src="http://localhost:4000${p.encargado_imagen_url}" alt="Encargado" style="width:80px;height:80px;object-fit:cover;border-radius:50%;border:1px solid var(--border);background:#000">` : ''}
+            <div>
+              <div><strong>${p.encargado_nombre || 'No definido'}</strong></div>
+              ${p.encargado_telefono ? `<div> ${p.encargado_telefono}</div>` : ''}
+              ${p.encargado_email ? `<div> ${p.encargado_email}</div>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    if(id) cargar();
+  </script>
+</body>
+</html>
